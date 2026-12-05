@@ -37,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -154,7 +154,7 @@ private fun TrucoTagApp(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("TRUCOTAG", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.5.sp)
-                        Text("MESA DE TRUCO", color = Muted, fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Medium)
+                        Text("MESA DE TRUCO  •  AO VIVO", color = Muted, fontSize = 9.sp, letterSpacing = 2.2.sp, fontWeight = FontWeight.SemiBold)
                     }
                     TableIcon(Icons.Default.History, "Histórico") { showHistory = true }
                     Spacer(Modifier.size(5.dp))
@@ -368,8 +368,29 @@ private fun TeamScore(
             Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
         }
         Spacer(Modifier.height(9.dp))
-        Text("$score", color = Ivory, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black)
+        val animatedScore by animateIntAsState(
+            targetValue = score,
+            label = "score-$team"
+        )
+        Text(
+            "$animatedScore",
+            color = Ivory,
+            fontSize = 64.sp,
+            lineHeight = 70.sp,
+            fontWeight = FontWeight.Black
+        )
         Text("$score / $target PONTOS", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+        Spacer(Modifier.height(9.dp))
+        Box(
+            Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                .background(Color(0xFF173F33))
+        ) {
+            Box(
+                Modifier.fillMaxWidth((score.toFloat() / target.coerceAtLeast(1)).coerceIn(0f, 1f))
+                    .height(5.dp).clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.72f), accent)))
+            )
+        }
         Spacer(Modifier.height(13.dp))
         Box(
             Modifier.fillMaxWidth().height(47.dp).shadow(5.dp, RoundedCornerShape(13.dp))
