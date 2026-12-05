@@ -83,9 +83,14 @@ class MainActivity : ComponentActivity() {
                     initialUs = prefs.getInt("us", 0),
                     initialThem = prefs.getInt("them", 0),
                     initialTarget = prefs.getInt("target", 12),
+                    initialHistory = prefs.getString("history", null)
+                        ?.split("\n")?.filter { it.isNotBlank() } ?: emptyList(),
                     onSave = { us, them, target ->
                         prefs.edit().putInt("us", us).putInt("them", them)
                             .putInt("target", target).apply()
+                    },
+                    onSaveHistory = { entries ->
+                        prefs.edit().putString("history", entries.joinToString("\n")).apply()
                     }
                 )
             }
@@ -98,7 +103,9 @@ private fun TrucoTagApp(
     initialUs: Int,
     initialThem: Int,
     initialTarget: Int,
-    onSave: (Int, Int, Int) -> Unit
+    initialHistory: List<String>,
+    onSave: (Int, Int, Int) -> Unit,
+    onSaveHistory: (List<String>) -> Unit
 ) {
     var us by remember { mutableIntStateOf(initialUs.coerceIn(0, initialTarget)) }
     var them by remember { mutableIntStateOf(initialThem.coerceIn(0, initialTarget)) }
@@ -106,7 +113,7 @@ private fun TrucoTagApp(
     var showHistory by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showReset by remember { mutableStateOf(false) }
-    val history = remember { mutableStateListOf<String>() }
+    val history = remember { mutableStateListOf<String>().apply { addAll(initialHistory.take(20)) } }
     val winner = when {
         us >= target -> "NÓS VENCEMOS!"
         them >= target -> "ELES VENCERAM!"
@@ -114,6 +121,12 @@ private fun TrucoTagApp(
     }
 
     fun persist() = onSave(us, them, target)
+    fun persistHistory() = onSaveHistory(history.toList())
+    fun recordHistory(entry: String) {
+        history.add(0, entry)
+        while (history.size > 20) history.removeAt(history.lastIndex)
+        persistHistory()
+    }
     fun changeScore(ours: Boolean, delta: Int) {
         val oldUs = us
         val oldThem = them
@@ -122,7 +135,7 @@ private fun TrucoTagApp(
         persist()
         if (winner == null && (us == target || them == target)) {
             val victor = if (us == target) "Nós" else "Eles"
-            history.add(0, "$victor venceu • $us × $them • mão de $target")
+            recordHistory("$victor venceu • $us × $them • mão de $target")
         }
         if (oldUs == us && oldThem == them) return
     }
@@ -255,7 +268,7 @@ private fun TrucoTagApp(
                         icon = Icons.Default.Remove,
                         primary = true
                     ) {
-                        if (us > 0 || them > 0) history.add(0, "Partida encerrada • $us × $them • mão de $target")
+                        if (us > 0 || them > 0) recordHistory("Partida encerrada • $us × $them • mão de $target")
                         us = 0
                         them = 0
                         persist()
@@ -280,7 +293,7 @@ private fun TrucoTagApp(
                 }
             },
             confirmButton = { TextButton(onClick = { showHistory = false }) { Text("FECHAR", color = Gold) } },
-            dismissButton = { TextButton(onClick = { history.clear() }) { Text("LIMPAR", color = Muted) } }
+            dismissButton = { TextButton(onClick = { history.clear(); persistHistory() }) { Text("LIMPAR", color = Muted) } }
         )
     }
     if (showSettings) {
