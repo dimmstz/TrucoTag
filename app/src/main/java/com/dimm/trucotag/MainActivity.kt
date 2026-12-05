@@ -37,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -83,9 +83,14 @@ class MainActivity : ComponentActivity() {
                     initialUs = prefs.getInt("us", 0),
                     initialThem = prefs.getInt("them", 0),
                     initialTarget = prefs.getInt("target", 12),
+                    initialHistory = prefs.getString("history", null)
+                        ?.split("\n")?.filter { it.isNotBlank() } ?: emptyList(),
                     onSave = { us, them, target ->
                         prefs.edit().putInt("us", us).putInt("them", them)
                             .putInt("target", target).apply()
+                    },
+                    onSaveHistory = { entries ->
+                        prefs.edit().putString("history", entries.joinToString("\n")).apply()
                     }
                 )
             }
@@ -98,7 +103,9 @@ private fun TrucoTagApp(
     initialUs: Int,
     initialThem: Int,
     initialTarget: Int,
-    onSave: (Int, Int, Int) -> Unit
+    initialHistory: List<String>,
+    onSave: (Int, Int, Int) -> Unit,
+    onSaveHistory: (List<String>) -> Unit
 ) {
     var us by remember { mutableIntStateOf(initialUs.coerceIn(0, initialTarget)) }
     var them by remember { mutableIntStateOf(initialThem.coerceIn(0, initialTarget)) }
@@ -106,7 +113,7 @@ private fun TrucoTagApp(
     var showHistory by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showReset by remember { mutableStateOf(false) }
-    val history = remember { mutableStateListOf<String>() }
+    val history = remember { mutableStateListOf<String>().apply { addAll(initialHistory.take(20)) } }
     val winner = when {
         us >= target -> "NÓS VENCEMOS!"
         them >= target -> "ELES VENCERAM!"
@@ -114,6 +121,12 @@ private fun TrucoTagApp(
     }
 
     fun persist() = onSave(us, them, target)
+    fun persistHistory() = onSaveHistory(history.toList())
+    fun recordHistory(entry: String) {
+        history.add(0, entry)
+        while (history.size > 20) history.removeAt(history.lastIndex)
+        persistHistory()
+    }
     fun changeScore(ours: Boolean, delta: Int) {
         val oldUs = us
         val oldThem = them
@@ -122,7 +135,7 @@ private fun TrucoTagApp(
         persist()
         if (winner == null && (us == target || them == target)) {
             val victor = if (us == target) "Nós" else "Eles"
-            history.add(0, "$victor venceu • $us × $them • mão de $target")
+            recordHistory("$victor venceu • $us × $them • mão de $target")
         }
         if (oldUs == us && oldThem == them) return
     }
@@ -154,7 +167,7 @@ private fun TrucoTagApp(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("TRUCOTAG", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.5.sp)
-                        Text("MESA DE TRUCO", color = Muted, fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Medium)
+                        Text("MESA DE TRUCO  •  AO VIVO", color = Muted, fontSize = 9.sp, letterSpacing = 2.2.sp, fontWeight = FontWeight.SemiBold)
                     }
                     TableIcon(Icons.Default.History, "Histórico") { showHistory = true }
                     Spacer(Modifier.size(5.dp))
@@ -178,6 +191,7 @@ private fun TrucoTagApp(
                         score = us,
                         target = target,
                         accent = Gold,
+                        gameFinished = winner != null,
                         onPlus = { changeScore(true, 1) },
                         onMinus = { changeScore(true, -1) }
                     )
@@ -187,6 +201,7 @@ private fun TrucoTagApp(
                         score = them,
                         target = target,
                         accent = Coral,
+                        gameFinished = winner != null,
                         onPlus = { changeScore(false, 1) },
                         onMinus = { changeScore(false, -1) }
                     )
@@ -253,7 +268,7 @@ private fun TrucoTagApp(
                         icon = Icons.Default.Remove,
                         primary = true
                     ) {
-                        if (us > 0 || them > 0) history.add(0, "Partida encerrada • $us × $them • mão de $target")
+                        if (us > 0 || them > 0) recordHistory("Partida encerrada • $us × $them • mão de $target")
                         us = 0
                         them = 0
                         persist()
@@ -278,7 +293,7 @@ private fun TrucoTagApp(
                 }
             },
             confirmButton = { TextButton(onClick = { showHistory = false }) { Text("FECHAR", color = Gold) } },
-            dismissButton = { TextButton(onClick = { history.clear() }) { Text("LIMPAR", color = Muted) } }
+            dismissButton = { TextButton(onClick = { history.clear(); persistHistory() }) { Text("LIMPAR", color = Muted) } }
         )
     }
     if (showSettings) {
@@ -298,7 +313,7 @@ private fun TrucoTagApp(
             text = { Text("O placar atual será salvo no histórico e zerado.", color = Ivory) },
             confirmButton = {
                 TextButton(onClick = {
-                    if (us > 0 || them > 0) history.add(0, "Partida encerrada • $us × $them • mão de $target")
+                    if (us > 0 || them > 0) recordHistory("Partida encerrada • $us × $them • mão de $target")
                     us = 0
                     them = 0
                     persist()
@@ -350,6 +365,7 @@ private fun TeamScore(
     score: Int,
     target: Int,
     accent: Color,
+    gameFinished: Boolean,
     onPlus: () -> Unit,
     onMinus: () -> Unit
 ) {
@@ -368,14 +384,35 @@ private fun TeamScore(
             Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
         }
         Spacer(Modifier.height(9.dp))
-        Text("$score", color = Ivory, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black)
+        val animatedScore by animateIntAsState(
+            targetValue = score,
+            label = "score-$team"
+        )
+        Text(
+            "$animatedScore",
+            color = Ivory,
+            fontSize = 64.sp,
+            lineHeight = 70.sp,
+            fontWeight = FontWeight.Black
+        )
         Text("$score / $target PONTOS", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+        Spacer(Modifier.height(9.dp))
+        Box(
+            Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                .background(Color(0xFF173F33))
+        ) {
+            Box(
+                Modifier.fillMaxWidth((score.toFloat() / target.coerceAtLeast(1)).coerceIn(0f, 1f))
+                    .height(5.dp).clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.72f), accent)))
+            )
+        }
         Spacer(Modifier.height(13.dp))
         Box(
             Modifier.fillMaxWidth().height(47.dp).shadow(5.dp, RoundedCornerShape(13.dp))
                 .clip(RoundedCornerShape(13.dp))
                 .background(Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.82f))))
-                .clickable(enabled = score < target, onClick = onPlus),
+                .clickable(enabled = score < target && !gameFinished, onClick = onPlus),
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
