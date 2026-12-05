@@ -313,7 +313,7 @@ private fun TrucoTagApp(
             text = { Text("O placar atual será salvo no histórico e zerado.", color = Ivory) },
             confirmButton = {
                 TextButton(onClick = {
-                    if (us > 0 || them > 0) history.add(0, "Partida encerrada • $us × $them • mão de $target")
+                    if (us > 0 || them > 0) recordHistory("Partida encerrada • $us × $them • mão de $target")
                     us = 0
                     them = 0
                     persist()
