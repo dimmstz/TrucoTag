@@ -178,6 +178,7 @@ private fun TrucoTagApp(
                         score = us,
                         target = target,
                         accent = Gold,
+                        gameFinished = winner != null,
                         onPlus = { changeScore(true, 1) },
                         onMinus = { changeScore(true, -1) }
                     )
@@ -187,6 +188,7 @@ private fun TrucoTagApp(
                         score = them,
                         target = target,
                         accent = Coral,
+                        gameFinished = winner != null,
                         onPlus = { changeScore(false, 1) },
                         onMinus = { changeScore(false, -1) }
                     )
@@ -350,6 +352,7 @@ private fun TeamScore(
     score: Int,
     target: Int,
     accent: Color,
+    gameFinished: Boolean,
     onPlus: () -> Unit,
     onMinus: () -> Unit
 ) {
@@ -396,7 +399,7 @@ private fun TeamScore(
             Modifier.fillMaxWidth().height(47.dp).shadow(5.dp, RoundedCornerShape(13.dp))
                 .clip(RoundedCornerShape(13.dp))
                 .background(Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.82f))))
-                .clickable(enabled = score < target, onClick = onPlus),
+                .clickable(enabled = score < target && !gameFinished, onClick = onPlus),
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
