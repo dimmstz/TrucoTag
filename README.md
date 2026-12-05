@@ -7,7 +7,7 @@ Marcador de pontuação para partidas de Truco, desenvolvido em Kotlin com Jetpa
 - Adicionar e retirar pontos com controles dedicados.
 - Mãos de 12, 15, 18, 21 ou 24 pontos.
 - Persistência do placar e da mão selecionada no aparelho.
-- Histórico de partidas concluídas durante a sessão.
+- Histórico das últimas 20 partidas salvo entre sessões.
 - Placar animado e indicadores visuais de progresso por equipe.
 - Bloqueio de pontuação após o encerramento da partida.
 - Interface escura inspirada em feltro verde e detalhes dourados.
