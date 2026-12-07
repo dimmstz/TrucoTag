@@ -10,7 +10,7 @@ Marcador de pontuação para partidas de Truco, desenvolvido em Kotlin com Jetpa
 - Histórico das últimas 20 partidas salvo entre sessões.
 - Placar animado e indicadores visuais de progresso por equipe.
 - Bloqueio de pontuação após o encerramento da partida.
-- Interface escura inspirada em feltro verde e detalhes dourados.
+- Interface premium em tema escuro grafite, com acentos esmeralda e alto contraste.\n- Identidade visual e ícone redesenhados.
 
 ## Identificação
 - Aplicativo: TrucoTag
