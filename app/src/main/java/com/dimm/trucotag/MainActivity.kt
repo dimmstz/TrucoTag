@@ -37,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -60,22 +60,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Felt = Color(0xFF064431)
-private val FeltDeep = Color(0xFF02291F)
-private val FeltLight = Color(0xFF0C5941)
-private val Gold = Color(0xFFE9C16C)
-private val GoldLight = Color(0xFFFFE5A0)
-private val Ivory = Color(0xFFFFF5DE)
-private val Muted = Color(0xFFB8CDBF)
-private val Coral = Color(0xFFE58B78)
-private val Wood = Color(0xFF4A2819)
-private val WoodLight = Color(0xFF9B6235)
+private val Felt = Color(0xFF101713)
+private val FeltDeep = Color(0xFF090D0B)
+private val FeltLight = Color(0xFF18221C)
+private val Gold = Color(0xFF55D69A)
+private val GoldLight = Color(0xFFB8F2D5)
+private val Ivory = Color(0xFFF2F5F1)
+private val Muted = Color(0xFF9AA69E)
+private val Coral = Color(0xFF55D69A)
+private val Wood = Color(0xFF111713)
+private val WoodLight = Color(0xFF202A23)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(4, 48, 35)
-        window.navigationBarColor = android.graphics.Color.rgb(2, 30, 23)
+        window.statusBarColor = android.graphics.Color.rgb(9, 13, 11)
+        window.navigationBarColor = android.graphics.Color.rgb(9, 13, 11)
         val prefs = getSharedPreferences("trucotag", MODE_PRIVATE)
         setContent {
             MaterialTheme {
@@ -83,9 +83,14 @@ class MainActivity : ComponentActivity() {
                     initialUs = prefs.getInt("us", 0),
                     initialThem = prefs.getInt("them", 0),
                     initialTarget = prefs.getInt("target", 12),
+                    initialHistory = prefs.getString("history", null)
+                        ?.split("\n")?.filter { it.isNotBlank() } ?: emptyList(),
                     onSave = { us, them, target ->
                         prefs.edit().putInt("us", us).putInt("them", them)
                             .putInt("target", target).apply()
+                    },
+                    onSaveHistory = { entries ->
+                        prefs.edit().putString("history", entries.joinToString("\n")).apply()
                     }
                 )
             }
@@ -98,7 +103,9 @@ private fun TrucoTagApp(
     initialUs: Int,
     initialThem: Int,
     initialTarget: Int,
-    onSave: (Int, Int, Int) -> Unit
+    initialHistory: List<String>,
+    onSave: (Int, Int, Int) -> Unit,
+    onSaveHistory: (List<String>) -> Unit
 ) {
     var us by remember { mutableIntStateOf(initialUs.coerceIn(0, initialTarget)) }
     var them by remember { mutableIntStateOf(initialThem.coerceIn(0, initialTarget)) }
@@ -106,7 +113,7 @@ private fun TrucoTagApp(
     var showHistory by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showReset by remember { mutableStateOf(false) }
-    val history = remember { mutableStateListOf<String>() }
+    val history = remember { mutableStateListOf<String>().apply { addAll(initialHistory.take(20)) } }
     val winner = when {
         us >= target -> "NÓS VENCEMOS!"
         them >= target -> "ELES VENCERAM!"
@@ -114,6 +121,12 @@ private fun TrucoTagApp(
     }
 
     fun persist() = onSave(us, them, target)
+    fun persistHistory() = onSaveHistory(history.toList())
+    fun recordHistory(entry: String) {
+        history.add(0, entry)
+        while (history.size > 20) history.removeAt(history.lastIndex)
+        persistHistory()
+    }
     fun changeScore(ours: Boolean, delta: Int) {
         val oldUs = us
         val oldThem = them
@@ -122,22 +135,22 @@ private fun TrucoTagApp(
         persist()
         if (winner == null && (us == target || them == target)) {
             val victor = if (us == target) "Nós" else "Eles"
-            history.add(0, "$victor venceu • $us × $them • mão de $target")
+            recordHistory("$victor venceu • $us × $them • mão de $target")
         }
         if (oldUs == us && oldThem == them) return
     }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF120B08), Wood, Color(0xFF100A07))))) {
-        // The table has a dark walnut rail, a fine brass pinstripe and a deep green felt centre.
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF090D0B), Color(0xFF111914), Color(0xFF090D0B))))) {
+        // Minimal graphite surface with a restrained emerald edge.
         Box(
             Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 9.dp)
                 .shadow(18.dp, RoundedCornerShape(30.dp))
                 .clip(RoundedCornerShape(30.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFFB17A43), Wood, Color(0xFF28140D))))
-                .border(2.dp, Gold.copy(alpha = 0.75f), RoundedCornerShape(30.dp))
+                .background(Color(0xFF151D18))
+                .border(1.dp, Color(0xFF29372E), RoundedCornerShape(30.dp))
                 .padding(7.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Brush.verticalGradient(listOf(FeltLight, Felt, FeltDeep)))
+                .background(Brush.verticalGradient(listOf(Color(0xFF141D17), Felt, FeltDeep)))
         ) {
             FeltTexture(Modifier.fillMaxSize())
             Column(
@@ -154,7 +167,7 @@ private fun TrucoTagApp(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("TRUCOTAG", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.5.sp)
-                        Text("MESA DE TRUCO", color = Muted, fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Medium)
+                        Text("MESA DE TRUCO  •  AO VIVO", color = Muted, fontSize = 9.sp, letterSpacing = 2.2.sp, fontWeight = FontWeight.SemiBold)
                     }
                     TableIcon(Icons.Default.History, "Histórico") { showHistory = true }
                     Spacer(Modifier.size(5.dp))
@@ -178,6 +191,7 @@ private fun TrucoTagApp(
                         score = us,
                         target = target,
                         accent = Gold,
+                        gameFinished = winner != null,
                         onPlus = { changeScore(true, 1) },
                         onMinus = { changeScore(true, -1) }
                     )
@@ -186,7 +200,8 @@ private fun TrucoTagApp(
                         team = "ELES",
                         score = them,
                         target = target,
-                        accent = Coral,
+                        accent = Gold,
+                        gameFinished = winner != null,
                         onPlus = { changeScore(false, 1) },
                         onMinus = { changeScore(false, -1) }
                     )
@@ -196,7 +211,7 @@ private fun TrucoTagApp(
                     Spacer(Modifier.height(14.dp))
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .background(Brush.horizontalGradient(listOf(Color(0xFF5D411B), Color(0xFF9B7131), Color(0xFF5D411B))))
+                            .background(Brush.horizontalGradient(listOf(Color(0xFF174A34), Color(0xFF236B49), Color(0xFF174A34))))
                             .padding(12.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -219,8 +234,8 @@ private fun TrucoTagApp(
                                 .shadow(if (selected) 7.dp else 0.dp, RoundedCornerShape(13.dp))
                                 .clip(RoundedCornerShape(13.dp))
                                 .background(
-                                    if (selected) Brush.verticalGradient(listOf(GoldLight, Gold, Color(0xFFC18D3E)))
-                                    else Brush.verticalGradient(listOf(Color(0xFF104A38), Color(0xFF073526)))
+                                    if (selected) Brush.verticalGradient(listOf(Color(0xFFB8F2D5), Color(0xFF55D69A), Color(0xFF2E9D6B)))
+                                    else Brush.verticalGradient(listOf(Color(0xFF1C2921), Color(0xFF131B16)))
                                 )
                                 .border(1.dp, if (selected) GoldLight else Gold.copy(alpha = 0.28f), RoundedCornerShape(13.dp))
                                 .clickable {
@@ -253,7 +268,7 @@ private fun TrucoTagApp(
                         icon = Icons.Default.Remove,
                         primary = true
                     ) {
-                        if (us > 0 || them > 0) history.add(0, "Partida encerrada • $us × $them • mão de $target")
+                        if (us > 0 || them > 0) recordHistory("Partida encerrada • $us × $them • mão de $target")
                         us = 0
                         them = 0
                         persist()
@@ -278,7 +293,7 @@ private fun TrucoTagApp(
                 }
             },
             confirmButton = { TextButton(onClick = { showHistory = false }) { Text("FECHAR", color = Gold) } },
-            dismissButton = { TextButton(onClick = { history.clear() }) { Text("LIMPAR", color = Muted) } }
+            dismissButton = { TextButton(onClick = { history.clear(); persistHistory() }) { Text("LIMPAR", color = Muted) } }
         )
     }
     if (showSettings) {
@@ -298,7 +313,7 @@ private fun TrucoTagApp(
             text = { Text("O placar atual será salvo no histórico e zerado.", color = Ivory) },
             confirmButton = {
                 TextButton(onClick = {
-                    if (us > 0 || them > 0) history.add(0, "Partida encerrada • $us × $them • mão de $target")
+                    if (us > 0 || them > 0) recordHistory("Partida encerrada • $us × $them • mão de $target")
                     us = 0
                     them = 0
                     persist()
@@ -335,8 +350,8 @@ private fun FeltTexture(modifier: Modifier = Modifier) {
 @Composable
 private fun TableIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(42.dp).clip(CircleShape).background(Color(0x33201109))
-            .border(1.dp, Gold.copy(alpha = 0.45f), CircleShape).clickable(onClick = onClick),
+        Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF1B251E))
+            .border(1.dp, Color(0xFF344238), CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = label, tint = GoldLight, modifier = Modifier.size(21.dp))
@@ -350,12 +365,13 @@ private fun TeamScore(
     score: Int,
     target: Int,
     accent: Color,
+    gameFinished: Boolean,
     onPlus: () -> Unit,
     onMinus: () -> Unit
 ) {
     Column(
         modifier.clip(RoundedCornerShape(22.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xCC052F24), Color(0xAA031F18))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF1A241D), Color(0xFF111813))))
             .border(1.4.dp, accent.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
             .padding(horizontal = 10.dp, vertical = 15.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -368,14 +384,35 @@ private fun TeamScore(
             Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
         }
         Spacer(Modifier.height(9.dp))
-        Text("$score", color = Ivory, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black)
+        val animatedScore by animateIntAsState(
+            targetValue = score,
+            label = "score-$team"
+        )
+        Text(
+            "$animatedScore",
+            color = Ivory,
+            fontSize = 64.sp,
+            lineHeight = 70.sp,
+            fontWeight = FontWeight.Black
+        )
         Text("$score / $target PONTOS", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+        Spacer(Modifier.height(9.dp))
+        Box(
+            Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                .background(Color(0xFF27352D))
+        ) {
+            Box(
+                Modifier.fillMaxWidth((score.toFloat() / target.coerceAtLeast(1)).coerceIn(0f, 1f))
+                    .height(5.dp).clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.72f), accent)))
+            )
+        }
         Spacer(Modifier.height(13.dp))
         Box(
             Modifier.fillMaxWidth().height(47.dp).shadow(5.dp, RoundedCornerShape(13.dp))
                 .clip(RoundedCornerShape(13.dp))
                 .background(Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.82f))))
-                .clickable(enabled = score < target, onClick = onPlus),
+                .clickable(enabled = score < target && !gameFinished, onClick = onPlus),
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -387,8 +424,8 @@ private fun TeamScore(
         Spacer(Modifier.height(9.dp))
         Box(
             Modifier.size(39.dp).clip(CircleShape)
-                .background(Color(0xFF4B2825))
-                .border(1.dp, Color(0xFFB36D5C).copy(alpha = 0.7f), CircleShape)
+                .background(Color(0xFF1C2921))
+                .border(1.dp, Color(0xFF3A4A40), CircleShape)
                 .clickable(enabled = score > 0, onClick = onMinus),
             contentAlignment = Alignment.Center
         ) {
@@ -433,7 +470,7 @@ private fun TrackTeam(label: String, score: Int, target: Int, color: Color, modi
                     val active = pointIndex * 3 < score
                     Box(
                         Modifier.weight(1f).height(16.dp).clip(RoundedCornerShape(4.dp))
-                            .background(if (active) color else Color(0xFF1B493B))
+                            .background(if (active) color else Color(0xFF27352D))
                     )
                 }
             }
